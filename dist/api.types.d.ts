@@ -44,8 +44,8 @@ export interface IdentifyData {
  *   `/^https:\/\/api\.example\.com\//`). An empty list is `true`.
  * - `false` or `null`: off.
  *
- * Needs a tracking script that supports it, with `protocol: "v2"` in the same
- * options; elsewhere the option is ignored.
+ * Needs a tracking script that supports it, run with `protocol: "v2"` (pass it
+ * to `init`); elsewhere the option is ignored.
  */
 export type ServerLinking = boolean | null | ReadonlyArray<string | RegExp>;
 /**

@@ -129,9 +129,9 @@ The `serverLinking` option adds one header to the page's own `fetch` and `XMLHtt
 X-LiveSession-Context: ses_<session id>;vis_<visitor id>;pv_<page view id>
 ```
 
-Server linking, and the getters below, need a tracking script that supports them, run on its v2 protocol:
+Server linking and the getters below need a tracking script that supports them, and server linking needs its v2 protocol:
 
-- Pass `protocol: "v2"` to `init` along with `serverLinking`. Without it, the script ignores `serverLinking` with the console warning `serverLinking needs the v2 protocol; ignored`, and `getContextHeader` answers `null`.
+- Pass `protocol: "v2"` to `init` along with `serverLinking`. Without it, the script ignores `serverLinking` with the console warning `[LiveSession] serverLinking needs the v2 protocol; ignored`, and `getContextHeader` answers `null`.
 - The default `scriptURL` does not support them yet. It drops `serverLinking` without a warning, and for each getter it logs `[LS] Undefined function call: <name>` and never runs the callback.
 
 Turn it on with `init`, then start recording with `newPageView()`:
