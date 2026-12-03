@@ -57,15 +57,25 @@ const _init = (trackID, options, sdkOptions = sdkOptionsDefaults) => {
 exports.default = {
     init: _init,
     getSessionURL: safeCall("getSessionURL"),
-    /** Calls back with the session's id when the session is recording; with `null` right away after an opt-out. */
+    /**
+     * Calls back with the session's id when the session is recording; with `null` right away after an opt-out.
+     * A tracking script without this call never calls back: race it against a timeout.
+     */
     getSessionID: function (callback) {
         return safeCall("getSessionID")(callback);
     },
-    /** Calls back with the page view's id when the session is recording; with `null` right away after an opt-out. */
+    /**
+     * Calls back with the page view's id when the session is recording; with `null` right away after an opt-out.
+     * A tracking script without this call never calls back: race it against a timeout.
+     */
     getPageViewID: function (callback) {
         return safeCall("getPageViewID")(callback);
     },
-    /** Calls back with the `X-LiveSession-Context` header's value and name when the session is recording; works without `serverLinking`. */
+    /**
+     * Calls back with the `X-LiveSession-Context` header's value and name when the session is recording; works
+     * without `serverLinking`. The value is `null` without `protocol: "v2"`, after `off()`, once the session has
+     * expired, and after an opt-out. A tracking script without this call never calls back: race it against a timeout.
+     */
     getContextHeader: function (callback) {
         return safeCall("getContextHeader")(callback);
     },

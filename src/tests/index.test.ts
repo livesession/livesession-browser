@@ -97,15 +97,18 @@ describe("company", () => {
 
 describe("serverLinking", () => {
   it("passes the option through init and setOptions as it is", () => {
+    // The README's calls: protocol "v2" in init, keystrokes in every setOptions.
     const partner = /^https:\/\/partner\.example\/hooks\//;
-    ls.init("TRACK_ID", { keystrokes: true, serverLinking: true }, { devMode: false, scriptURL: "" });
-    ls.setOptions({ serverLinking: ["api.example.com", "*.example.net", partner] });
-    ls.setOptions({ serverLinking: false });
+    ls.init("TRACK_ID", { protocol: "v2", keystrokes: true, serverLinking: true }, { devMode: false, scriptURL: "" });
+    ls.setOptions({ keystrokes: true, serverLinking: ["api.example.com", "*.example.net", partner] });
+    ls.setOptions({ keystrokes: true, serverLinking: false });
+    ls.setOptions({ keystrokes: true, serverLinking: null });
     const calls = queued();
     expect(calls).toEqual([
-      ["init", "TRACK_ID", { keystrokes: true, serverLinking: true }],
-      ["setOptions", { serverLinking: ["api.example.com", "*.example.net", partner] }],
-      ["setOptions", { serverLinking: false }],
+      ["init", "TRACK_ID", { protocol: "v2", keystrokes: true, serverLinking: true }],
+      ["setOptions", { keystrokes: true, serverLinking: ["api.example.com", "*.example.net", partner] }],
+      ["setOptions", { keystrokes: true, serverLinking: false }],
+      ["setOptions", { keystrokes: true, serverLinking: null }],
     ]);
     expect(calls[1][1].serverLinking[2]).toBe(partner);
   });
@@ -120,20 +123,23 @@ describe("serverLinking", () => {
     }
     const pageOptions: PageOptions = { keystrokes: true, rootHostname: ".example.com" };
     const hosts = ["api.example.com", /^https:\/\/partner\.example\//] as const;
+    const enabled = false as boolean;
     const accepted: Options[] = [
       { serverLinking: true },
       { serverLinking: false },
+      { serverLinking: null },
+      { serverLinking: enabled ? hosts : null },
       { serverLinking: [] },
       { serverLinking: ["api.example.com", "*.example.net", /^https:\/\/partner\.example\//] },
       { serverLinking: hosts },
-      { keystrokes: true, rootHostname: ".example.com", serverLinking: true },
+      { protocol: "v2", keystrokes: true, rootHostname: ".example.com", serverLinking: true },
       pageOptions,
     ];
     // @ts-expect-error: a single host still goes in a list
     const host: Options = { serverLinking: "api.example.com" };
     // @ts-expect-error: hosts are strings or RegExps
     const port: Options = { serverLinking: [443] };
-    expect(accepted).toHaveLength(7);
+    expect(accepted).toHaveLength(9);
     expect([host, port]).toHaveLength(2);
   });
 });

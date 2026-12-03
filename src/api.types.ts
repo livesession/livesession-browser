@@ -41,13 +41,17 @@ export interface IdentifyData {
  * `X-LiveSession-Context` header (the `serverLinking` option):
  *
  * - `true`: same-origin requests (relative URLs included).
- * - a list: same-origin requests, plus the hosts it lists: a hostname
- *   (`"api.example.com"`, any port), `"*.example.com"` (its subdomains at any
- *   depth, not `example.com` itself) or a RegExp tested against the absolute
- *   URL (anchor it: `/^https:\/\/api\.example\.com\//`). An empty list is `true`.
- * - `false`: off.
+ * - a list: same-origin requests, plus the hosts it lists: a bare hostname
+ *   with no scheme, port or path (`"api.example.com"`; it matches every port),
+ *   `"*.example.com"` (its subdomains at any depth, not `example.com` itself)
+ *   or a RegExp tested against the absolute URL (anchor it:
+ *   `/^https:\/\/api\.example\.com\//`). An empty list is `true`.
+ * - `false` or `null`: off.
+ *
+ * Needs a tracking script that supports it, with `protocol: "v2"` in the same
+ * options; elsewhere the option is ignored.
  */
-export type ServerLinking = boolean | ReadonlyArray<string | RegExp>;
+export type ServerLinking = boolean | null | ReadonlyArray<string | RegExp>;
 
 /**
  * The tracking script's options, as `init(trackID, options)` and
@@ -55,7 +59,10 @@ export type ServerLinking = boolean | ReadonlyArray<string | RegExp>;
  * through as they are.
  */
 export interface Options {
-  /** Adds the `X-LiveSession-Context` header to the page's requests to your backend: see `ServerLinking`. */
+  /**
+   * Adds the `X-LiveSession-Context` header to the page's requests to your
+   * backend: see `ServerLinking`. Needs `protocol: "v2"`.
+   */
   serverLinking?: ServerLinking;
   [option: string]: any;
 }
@@ -74,7 +81,8 @@ export type PageViewIDCallback = (pageViewID: string | number | null) => void;
 /**
  * `getContextHeader`'s callback: the header's value
  * (`ses_<session>;vis_<visitor>;pv_<page view>`) and its name. The value is
- * `null` where nothing is linked, such as after `off()`, once the session has
- * expired, or once the visitor opted out.
+ * `null` where nothing is linked: without `protocol: "v2"` (the tracking
+ * script's default protocol links nothing), after `off()`, once the session
+ * has expired, or once the visitor opted out.
  */
 export type ContextHeaderCallback = (value: string | null, name: ContextHeaderName) => void;

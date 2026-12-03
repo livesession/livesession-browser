@@ -12,11 +12,21 @@ declare const _default: {
         scriptURL: string;
     }) => void;
     getSessionURL: (args?: void | undefined) => any;
-    /** Calls back with the session's id when the session is recording; with `null` right away after an opt-out. */
+    /**
+     * Calls back with the session's id when the session is recording; with `null` right away after an opt-out.
+     * A tracking script without this call never calls back: race it against a timeout.
+     */
     getSessionID: (callback: SessionIDCallback) => any;
-    /** Calls back with the page view's id when the session is recording; with `null` right away after an opt-out. */
+    /**
+     * Calls back with the page view's id when the session is recording; with `null` right away after an opt-out.
+     * A tracking script without this call never calls back: race it against a timeout.
+     */
     getPageViewID: (callback: PageViewIDCallback) => any;
-    /** Calls back with the `X-LiveSession-Context` header's value and name when the session is recording; works without `serverLinking`. */
+    /**
+     * Calls back with the `X-LiveSession-Context` header's value and name when the session is recording; works
+     * without `serverLinking`. The value is `null` without `protocol: "v2"`, after `off()`, once the session has
+     * expired, and after an opt-out. A tracking script without this call never calls back: race it against a timeout.
+     */
     getContextHeader: (callback: ContextHeaderCallback) => any;
     identify: (args?: IdentifyData | undefined) => any;
     company: (id: string, params?: Params) => any;

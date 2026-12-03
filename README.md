@@ -129,27 +129,39 @@ The `serverLinking` option adds one header to the page's own `fetch` and `XMLHtt
 X-LiveSession-Context: ses_<session id>;vis_<visitor id>;pv_<page view id>
 ```
 
-Turn it on with `init`, or later with `setOptions`:
+Server linking, and the getters below, need a tracking script that supports them, run on its v2 protocol:
+
+- Pass `protocol: "v2"` to `init` along with `serverLinking`. Without it, the script ignores `serverLinking` with the console warning `serverLinking needs the v2 protocol; ignored`, and `getContextHeader` answers `null`.
+- The default `scriptURL` does not support them yet. It drops `serverLinking` without a warning, and for each getter it logs `[LS] Undefined function call: <name>` and never runs the callback.
+
+Turn it on with `init`, then start recording with `newPageView()`:
 
 ```typescript
 import ls from "@livesession/browser";
 
 // same-origin requests (relative URLs included)
-ls.init("YOUR TRACKID", { serverLinking: true });
+ls.init("YOUR TRACKID", { protocol: "v2", keystrokes: true, serverLinking: true });
+ls.newPageView();
+```
 
+Change it later with `setOptions`, and pass your `keystrokes` setting along: the tracking script sets `keystrokes` on every `setOptions` call, so a call without it turns keystroke capture off.
+
+```typescript
 // plus other hosts you control
 ls.setOptions({
+  keystrokes: true,
   serverLinking: ["api.example.com", "*.example.net", /^https:\/\/partner\.example\/hooks\//],
 });
 
 // off
-ls.setOptions({ serverLinking: false });
+ls.setOptions({ keystrokes: true, serverLinking: false });
 ```
 
-- `true` links same-origin requests only. A list adds hosts on top of them: a hostname (`api.example.com`, any port), `*.example.com` (its subdomains at any depth, not `example.com` itself) or a RegExp tested against the absolute URL. Anchor a RegExp (`/^https:\/\/api\.example\.com\//`): an unanchored one also matches any URL that merely mentions the host, in a query string for instance. An entry that is none of these is skipped with a console warning.
-- The header goes only on requests made while the session is recording. By default, recording starts with the visitor's first interaction (a mouse move, a touch or a scroll), not when the page loads, so the page's first requests on load go without it; so do requests after `off()` (until the next page view), after `optOut()`, and once the session has expired (a tab idle for 30 minutes, until the next session starts).
+- `true` links same-origin requests only. A list adds hosts on top of them: a bare hostname with no scheme, port or path (`api.example.com`; it matches every port), `*.example.com` (its subdomains at any depth, not `example.com` itself) or a RegExp tested against the absolute URL. Anchor a RegExp (`/^https:\/\/api\.example\.com\//`): an unanchored one also matches any URL that merely mentions the host, in a query string for instance. An entry that is none of these, such as `api.example.com:8443` or `https://api.example.com`, is skipped with a console warning. `false` or `null` turns it off.
+- The header goes only on requests made while the session is recording. Recording starts after `newPageView()` and, by default, the visitor's first interaction (a mouse move, a touch or a scroll), not when the page loads. So these go without it: the page's first requests on load, the requests that follow a later `newPageView()` until the visitor interacts again, and requests after `off()` (until the next page view), after `optOut()`, or once the session has expired (a tab idle for 30 minutes, until the next session starts).
 - It never goes on `navigator.sendBeacon` calls (they cannot carry headers), on `mode: "no-cors"` fetches, on requests made from workers, on requests to LiveSession itself, or over a header of the same name the page set itself.
-- Server linking needs a tracking script that supports it; elsewhere the option has no effect.
+- Nor on a `fetch` whose `init` is not a plain object, such as a `Request` or a class instance passed as `init`: that request goes out as the page made it.
+- Nor on calls through a `fetch` reference taken before the tracking script started. `init()` adds the script to the page, and the script wraps `window.fetch` when it starts, after your bundle's start-up code has run. An HTTP client that stores `window.fetch` at start-up (`createClient({ fetch: window.fetch })`, `const f = window.fetch.bind(window)`) keeps the unwrapped one and sends no header. Look `fetch` up on each call (`fetch: (...args) => window.fetch(...args)`), or add the header yourself with `getContextHeader`. `XMLHttpRequest` clients are not affected: the script wraps the prototype's methods.
 
 ### CORS
 
@@ -174,8 +186,8 @@ ls.getContextHeader((value, name) => {
 ```
 
 - Each callback runs once the session is recording; after `optOut()`, right away with `null`.
-- `getContextHeader` works without `serverLinking`. Its value is `null` where nothing is linked, such as after `off()`, once the session has expired, or after `optOut()`.
-- Do not wait on a callback without a limit: it never comes where the tracking script does not run (`devMode`, a blocked script, a browser that opted out) or does not support the call, and it waits for the visitor's first interaction. Race it against a short timeout and go on without the header:
+- `getContextHeader` works without `serverLinking`. Its value is `null` where nothing is linked: without `protocol: "v2"`, after `off()`, once the session has expired, and after `optOut()`.
+- Do not wait on a callback without a limit: it never comes where the tracking script does not run (`devMode`, a blocked script, a browser that opted out) or does not have the call (the default `scriptURL`, for now), and it waits for the visitor's first interaction. Race it against a short timeout and go on without the header:
 
 ```typescript
 import ls, { CONTEXT_HEADER } from "@livesession/browser";
@@ -205,7 +217,12 @@ await fetch("https://jobs.example.com/exports", {
 ```typescript
 import ls, { Options } from "@livesession/browser";
 
-const options: Options = { keystrokes: true, rootHostname: ".example.com", serverLinking: ["api.example.com"] };
+const options: Options = {
+  protocol: "v2",
+  keystrokes: true,
+  rootHostname: ".example.com",
+  serverLinking: ["api.example.com"],
+};
 ls.init("YOUR TRACKID", options);
 ```
 
