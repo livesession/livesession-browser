@@ -7,6 +7,9 @@ const apiCall = (name, ...args) => {
 const api = {
     init: (trackID, options) => apiCall("init", trackID, options),
     getSessionURL: (callback) => apiCall("getSessionURL", callback),
+    getSessionID: (callback) => apiCall("getSessionID", callback),
+    getPageViewID: (callback) => apiCall("getPageViewID", callback),
+    getContextHeader: (callback) => apiCall("getContextHeader", callback),
     identify: (data) => apiCall("identify", data),
     company: (id, params) => apiCall("company", id, params),
     invalidateSession: () => apiCall("invalidateSession"),

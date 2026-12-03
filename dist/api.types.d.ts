@@ -32,3 +32,39 @@ export interface IdentifyData {
     params?: Params;
     company?: CompanyData;
 }
+/**
+ * Which of the page's own `fetch` and `XMLHttpRequest` calls carry the
+ * `X-LiveSession-Context` header (the `serverLinking` option):
+ *
+ * - `true`: same-origin requests (relative URLs included).
+ * - a list: same-origin requests, plus the hosts it lists: a hostname
+ *   (`"api.example.com"`, any port), `"*.example.com"` (its subdomains at any
+ *   depth, not `example.com` itself) or a RegExp tested against the absolute
+ *   URL (anchor it: `/^https:\/\/api\.example\.com\//`). An empty list is `true`.
+ * - `false`: off.
+ */
+export type ServerLinking = boolean | ReadonlyArray<string | RegExp>;
+/**
+ * The tracking script's options, as `init(trackID, options)` and
+ * `setOptions(options)` take them. Options without a type here are passed
+ * through as they are.
+ */
+export interface Options {
+    /** Adds the `X-LiveSession-Context` header to the page's requests to your backend: see `ServerLinking`. */
+    serverLinking?: ServerLinking;
+    [option: string]: any;
+}
+/** The header server linking adds, and the name `getContextHeader` passes to its callback. */
+export declare const CONTEXT_HEADER = "X-LiveSession-Context";
+export type ContextHeaderName = typeof CONTEXT_HEADER;
+/** `getSessionID`'s callback: the current session's id, or `null` once the visitor opted out. */
+export type SessionIDCallback = (sessionID: string | null) => void;
+/** `getPageViewID`'s callback: the current page view's id, or `null` once the visitor opted out. */
+export type PageViewIDCallback = (pageViewID: string | number | null) => void;
+/**
+ * `getContextHeader`'s callback: the header's value
+ * (`ses_<session>;vis_<visitor>;pv_<page view>`) and its name. The value is
+ * `null` where nothing is linked, such as after `off()`, once the session has
+ * expired, or once the visitor opted out.
+ */
+export type ContextHeaderCallback = (value: string | null, name: ContextHeaderName) => void;

@@ -1,9 +1,18 @@
-import ls from "../index";
+import ls, {
+  CONTEXT_HEADER,
+  ContextHeaderCallback,
+  Options,
+  PageViewIDCallback,
+  SessionIDCallback,
+} from "../index";
 
 // all tests are running in production mode
 
 const methods: string[] = [
   "getSessionURL",
+  "getSessionID",
+  "getPageViewID",
+  "getContextHeader",
   "identify",
   "company",
   "invalidateSession",
@@ -20,6 +29,10 @@ beforeEach(() => {
     delete window.__ls;
   }
 });
+
+// The snippet's __ls queues every call until the script loads: what the SDK
+// hands over is what the script receives.
+const queued = () => window.__ls.store.map((args: IArguments) => Array.from(args));
 
 describe("calling functions", () => {
   test("Call any other function before init", () => {
@@ -55,10 +68,7 @@ describe("Adding script", () => {
 });
 
 describe("company", () => {
-  // The snippet's __ls queues every call until the script loads: the SDK
-  // hands `company` (and identify's `company`) over as `__ls("company", id, params)`.
-  const queued = () => window.__ls.store.map((args: IArguments) => Array.from(args));
-
+  // The SDK hands `company` (and identify's `company`) over as `__ls("company", id, params)`.
   it("passes the id and the params through as __ls('company', id, params)", () => {
     ls.init("TRACK_ID", null, { devMode: false, scriptURL: "" });
     ls.company("org_1", { name: "Acme", url: "https://acme.example", plan: "pro" });
@@ -82,6 +92,114 @@ describe("company", () => {
 
   it("throws before init like every other method", () => {
     expect(() => ls.company("org_1")).toThrow();
+  });
+});
+
+describe("serverLinking", () => {
+  it("passes the option through init and setOptions as it is", () => {
+    const partner = /^https:\/\/partner\.example\/hooks\//;
+    ls.init("TRACK_ID", { keystrokes: true, serverLinking: true }, { devMode: false, scriptURL: "" });
+    ls.setOptions({ serverLinking: ["api.example.com", "*.example.net", partner] });
+    ls.setOptions({ serverLinking: false });
+    const calls = queued();
+    expect(calls).toEqual([
+      ["init", "TRACK_ID", { keystrokes: true, serverLinking: true }],
+      ["setOptions", { serverLinking: ["api.example.com", "*.example.net", partner] }],
+      ["setOptions", { serverLinking: false }],
+    ]);
+    expect(calls[1][1].serverLinking[2]).toBe(partner);
+  });
+
+  it("types the option and passes every other option through", () => {
+    // Compile-time checks: ts-jest type-checks this file, so a type that
+    // drifts fails the run (ts-jest caches per file: after changing only
+    // the SDK's types, run `npx jest --no-cache`).
+    interface PageOptions {
+      keystrokes: boolean;
+      rootHostname: string;
+    }
+    const pageOptions: PageOptions = { keystrokes: true, rootHostname: ".example.com" };
+    const hosts = ["api.example.com", /^https:\/\/partner\.example\//] as const;
+    const accepted: Options[] = [
+      { serverLinking: true },
+      { serverLinking: false },
+      { serverLinking: [] },
+      { serverLinking: ["api.example.com", "*.example.net", /^https:\/\/partner\.example\//] },
+      { serverLinking: hosts },
+      { keystrokes: true, rootHostname: ".example.com", serverLinking: true },
+      pageOptions,
+    ];
+    // @ts-expect-error: a single host still goes in a list
+    const host: Options = { serverLinking: "api.example.com" };
+    // @ts-expect-error: hosts are strings or RegExps
+    const port: Options = { serverLinking: [443] };
+    expect(accepted).toHaveLength(7);
+    expect([host, port]).toHaveLength(2);
+  });
+});
+
+describe("getSessionID, getPageViewID and getContextHeader", () => {
+  it("hand the callback over as __ls(name, callback)", () => {
+    ls.init("TRACK_ID", null, { devMode: false, scriptURL: "" });
+    const onSessionID = jest.fn();
+    const onPageViewID = jest.fn();
+    const onContextHeader = jest.fn();
+    ls.getSessionID(onSessionID);
+    ls.getPageViewID(onPageViewID);
+    ls.getContextHeader(onContextHeader);
+    const calls = queued();
+    expect(calls).toEqual([
+      ["init", "TRACK_ID", null],
+      ["getSessionID", onSessionID],
+      ["getPageViewID", onPageViewID],
+      ["getContextHeader", onContextHeader],
+    ]);
+    expect(calls[3][1]).toBe(onContextHeader);
+  });
+
+  it("the script answers through the same callbacks", () => {
+    ls.init("TRACK_ID", null, { devMode: false, scriptURL: "" });
+    const answers: Record<string, unknown[]> = {
+      getSessionID: ["0b9a6c2e-5d1f-4e7a-9c3b-8f2d1a6e4b70"],
+      getPageViewID: [null],
+      getContextHeader: ["ses_0b9a6c2e;vis_7e4d2a1c;pv_3f8b6d0a", "X-LiveSession-Context"],
+    };
+    // the loaded script replaces the snippet's queue with its own __ls
+    window.__ls = (name: string, callback: (...args: unknown[]) => void) => callback(...answers[name]);
+    const received: unknown[][] = [];
+    ls.getSessionID((sessionID) => received.push([sessionID]));
+    ls.getPageViewID((pageViewID) => received.push([pageViewID]));
+    ls.getContextHeader((value, name) => received.push([value, name]));
+    expect(received).toEqual([
+      ["0b9a6c2e-5d1f-4e7a-9c3b-8f2d1a6e4b70"],
+      [null],
+      ["ses_0b9a6c2e;vis_7e4d2a1c;pv_3f8b6d0a", "X-LiveSession-Context"],
+    ]);
+  });
+
+  it("type the callbacks as the script calls them", () => {
+    // Compile-time checks, like the option's above.
+    const onContextHeader: ContextHeaderCallback = (value, name) => {
+      const headerName: "X-LiveSession-Context" = name;
+      return [value, headerName];
+    };
+    // @ts-expect-error: the value is null where nothing is linked
+    const valueOnly: ContextHeaderCallback = (value: string) => value;
+    // @ts-expect-error: the id is null once the visitor opted out
+    const sessionIDOnly: SessionIDCallback = (sessionID: string) => sessionID;
+    // @ts-expect-error: a page view id may be a number
+    const pageViewIDString: PageViewIDCallback = (pageViewID: string | null) => pageViewID;
+    expect([onContextHeader, valueOnly, sessionIDOnly, pageViewIDString]).toHaveLength(4);
+  });
+
+  it("export the header's name", () => {
+    expect(CONTEXT_HEADER).toBe("X-LiveSession-Context");
+  });
+
+  it("throw before init like every other method", () => {
+    expect(() => ls.getSessionID(() => {})).toThrow();
+    expect(() => ls.getPageViewID(() => {})).toThrow();
+    expect(() => ls.getContextHeader(() => {})).toThrow();
   });
 });
 

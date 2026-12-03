@@ -1,9 +1,27 @@
 import snippet, { defaultScriptURL } from "./snippet";
 import api from "./api";
 import { apiConfig } from "./api";
-import { IdentifyData, Params } from "./api.types";
+import {
+  ContextHeaderCallback,
+  IdentifyData,
+  Options,
+  PageViewIDCallback,
+  Params,
+  SessionIDCallback,
+} from "./api.types";
 
-export type { CompanyData, IdentifyData, Params } from "./api.types";
+export { CONTEXT_HEADER } from "./api.types";
+export type {
+  CompanyData,
+  ContextHeaderCallback,
+  ContextHeaderName,
+  IdentifyData,
+  Options,
+  PageViewIDCallback,
+  Params,
+  ServerLinking,
+  SessionIDCallback,
+} from "./api.types";
 
 declare global {
   interface Window {
@@ -13,10 +31,13 @@ declare global {
 
 interface safeCallArgs {
   getSessionURL: void;
+  getSessionID: SessionIDCallback;
+  getPageViewID: PageViewIDCallback;
+  getContextHeader: ContextHeaderCallback;
   identify: IdentifyData;
   invalidateSession: null;
   newPageView: object;
-  setOptions: object;
+  setOptions: Options;
   setCustomParams: object;
   off: null;
   optOut: null;
@@ -83,7 +104,7 @@ const safeCallManyArgs = <T extends keyof safeCallArgsManyArgs>(name: T) => {
   };
 };
 
-const _init = (trackID: string, options?: object | null, sdkOptions = sdkOptionsDefaults) => {
+const _init = (trackID: string, options?: Options | null, sdkOptions = sdkOptionsDefaults) => {
   opts = {
     ...sdkOptionsDefaults,
     ...sdkOptions,
@@ -103,6 +124,18 @@ const _init = (trackID: string, options?: object | null, sdkOptions = sdkOptions
 export default {
   init: _init,
   getSessionURL: safeCall("getSessionURL"),
+  /** Calls back with the session's id when the session is recording; with `null` right away after an opt-out. */
+  getSessionID: function (callback: SessionIDCallback) {
+    return safeCall("getSessionID")(callback);
+  },
+  /** Calls back with the page view's id when the session is recording; with `null` right away after an opt-out. */
+  getPageViewID: function (callback: PageViewIDCallback) {
+    return safeCall("getPageViewID")(callback);
+  },
+  /** Calls back with the `X-LiveSession-Context` header's value and name when the session is recording; works without `serverLinking`. */
+  getContextHeader: function (callback: ContextHeaderCallback) {
+    return safeCall("getContextHeader")(callback);
+  },
   identify: safeCall("identify"),
   company: function (id: string, params?: Params) {
     return safeCallManyArgs("company")(id, params);

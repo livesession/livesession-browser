@@ -1,7 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.CONTEXT_HEADER = void 0;
 const snippet_1 = require("./snippet");
 const api_1 = require("./api");
+var api_types_1 = require("./api.types");
+Object.defineProperty(exports, "CONTEXT_HEADER", { enumerable: true, get: function () { return api_types_1.CONTEXT_HEADER; } });
 const sdkOptionsDefaults = {
     devMode: false,
     scriptURL: snippet_1.defaultScriptURL,
@@ -54,6 +57,18 @@ const _init = (trackID, options, sdkOptions = sdkOptionsDefaults) => {
 exports.default = {
     init: _init,
     getSessionURL: safeCall("getSessionURL"),
+    /** Calls back with the session's id when the session is recording; with `null` right away after an opt-out. */
+    getSessionID: function (callback) {
+        return safeCall("getSessionID")(callback);
+    },
+    /** Calls back with the page view's id when the session is recording; with `null` right away after an opt-out. */
+    getPageViewID: function (callback) {
+        return safeCall("getPageViewID")(callback);
+    },
+    /** Calls back with the `X-LiveSession-Context` header's value and name when the session is recording; works without `serverLinking`. */
+    getContextHeader: function (callback) {
+        return safeCall("getContextHeader")(callback);
+    },
     identify: safeCall("identify"),
     company: function (id, params) {
         return safeCallManyArgs("company")(id, params);

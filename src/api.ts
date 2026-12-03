@@ -1,17 +1,28 @@
-import { ConsoleLogLevel, IdentifyData, Params } from "./api.types";
+import {
+  ConsoleLogLevel,
+  ContextHeaderCallback,
+  IdentifyData,
+  Options,
+  PageViewIDCallback,
+  Params,
+  SessionIDCallback,
+} from "./api.types";
 
 const apiCall = (name: string, ...args: any) => {
   return window.__ls(name, ...args);
 };
 
 export interface apiConfig {
-  init: (trackID: string, options?: object | null) => void;
+  init: (trackID: string, options?: Options | null) => void;
   getSessionURL: (callback?: void) => void;
+  getSessionID: (callback: SessionIDCallback) => void;
+  getPageViewID: (callback: PageViewIDCallback) => void;
+  getContextHeader: (callback: ContextHeaderCallback) => void;
   identify: (data?: IdentifyData) => void;
   company: (id: string, params?: Params) => void;
   invalidateSession: () => void;
   newPageView: (options?: object) => void;
-  setOptions: (options?: object) => void;
+  setOptions: (options?: Options) => void;
   setCustomParams: (data?: object) => void;
   off: () => void;
   optOut: () => void;
@@ -21,13 +32,16 @@ export interface apiConfig {
 }
 
 const api: apiConfig = {
-  init: (trackID: string, options?: object | null) => apiCall("init", trackID, options),
+  init: (trackID: string, options?: Options | null) => apiCall("init", trackID, options),
   getSessionURL: (callback?: void) => apiCall("getSessionURL", callback),
+  getSessionID: (callback: SessionIDCallback) => apiCall("getSessionID", callback),
+  getPageViewID: (callback: PageViewIDCallback) => apiCall("getPageViewID", callback),
+  getContextHeader: (callback: ContextHeaderCallback) => apiCall("getContextHeader", callback),
   identify: (data?: IdentifyData) => apiCall("identify", data),
   company: (id: string, params?: Params) => apiCall("company", id, params),
   invalidateSession: () => apiCall("invalidateSession"),
   newPageView: (options?: object) => apiCall("newPageView", options),
-  setOptions: (options?: object) => apiCall("setOptions", options),
+  setOptions: (options?: Options) => apiCall("setOptions", options),
   setCustomParams: (data?: object) => apiCall("setCustomParams", data),
   off: () => apiCall("off"),
   optOut: () => apiCall("optOut", true),

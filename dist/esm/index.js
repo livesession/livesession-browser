@@ -1,5 +1,6 @@
 import snippet, { defaultScriptURL } from "./snippet";
 import api from "./api";
+export { CONTEXT_HEADER } from "./api.types";
 const sdkOptionsDefaults = {
     devMode: false,
     scriptURL: defaultScriptURL,
@@ -52,6 +53,18 @@ const _init = (trackID, options, sdkOptions = sdkOptionsDefaults) => {
 export default {
     init: _init,
     getSessionURL: safeCall("getSessionURL"),
+    /** Calls back with the session's id when the session is recording; with `null` right away after an opt-out. */
+    getSessionID: function (callback) {
+        return safeCall("getSessionID")(callback);
+    },
+    /** Calls back with the page view's id when the session is recording; with `null` right away after an opt-out. */
+    getPageViewID: function (callback) {
+        return safeCall("getPageViewID")(callback);
+    },
+    /** Calls back with the `X-LiveSession-Context` header's value and name when the session is recording; works without `serverLinking`. */
+    getContextHeader: function (callback) {
+        return safeCall("getContextHeader")(callback);
+    },
     identify: safeCall("identify"),
     company: function (id, params) {
         return safeCallManyArgs("company")(id, params);
