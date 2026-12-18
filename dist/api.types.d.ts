@@ -44,10 +44,11 @@ export interface IdentifyData {
  *   `/^https:\/\/api\.example\.com\//`). An empty list is `true`.
  * - `false` or `null`: off.
  *
- * Runs on the tracking script's v2 protocol: pass `protocol: "v2"` to `init`.
- * Without a `protocol`, the script keeps the option until your account is
- * switched to v2; a page that cannot switch (another `protocol`, its own
- * `apiHost`) ignores it with a console warning.
+ * Works once your account records on the tracking script's v2 protocol, which
+ * your account's settings choose: do not set `protocol` yourself. Until then
+ * the script keeps the option and links nothing. A page that sets its own
+ * `apiHost`, or a `protocol` other than v2, cannot switch: it ignores the
+ * option with a console warning.
  */
 export type ServerLinking = boolean | null | ReadonlyArray<string | RegExp>;
 /**
@@ -58,9 +59,10 @@ export type ServerLinking = boolean | null | ReadonlyArray<string | RegExp>;
 export interface Options {
     /**
      * Adds the `X-LiveSession-Context` header to the page's requests to your
-     * backend: see `ServerLinking`. Runs on the v2 protocol (`protocol: "v2"`).
+     * backend: see `ServerLinking`. Works once your account records on the v2
+     * protocol. `undefined` leaves the current value as it is.
      */
-    serverLinking?: ServerLinking;
+    serverLinking?: ServerLinking | undefined;
     [option: string]: any;
 }
 /** The header server linking adds, and the name `getContextHeader` passes to its callback. */
