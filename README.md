@@ -131,11 +131,10 @@ X-LiveSession-Context: ses_<session id>;vis_<visitor id>;pv_<page view id>
 
 The `pv_` part can be missing; the session and visitor ids are always there.
 
-Server linking runs on the tracking script's v2 protocol:
+Server linking works once your account records on the tracking script's v2 protocol. Your account's settings choose the protocol, so do not set `protocol` yourself:
 
-- Pass `protocol: "v2"` to `init` along with `serverLinking`.
-- Without `protocol`, the script keeps `serverLinking` and applies it once your account is switched to the v2 protocol. Until then nothing is linked, and no warning is logged.
-- A page that cannot switch, such as one that sets another `protocol` or its own `apiHost`, ignores `serverLinking` with the console warning `[LiveSession] serverLinking needs the v2 protocol; ignored`.
+- Until your account records on the v2 protocol, the script keeps `serverLinking` and applies it once it does. Nothing is linked before that, and no warning is logged.
+- A page that sets its own `apiHost`, or a `protocol` other than v2, cannot switch: it ignores `serverLinking` with the console warning `[LiveSession] serverLinking needs the v2 protocol; ignored`.
 - `getContextHeader` answers `null` while the page is not on the v2 protocol.
 
 The tracking script at the default `scriptURL` supports server linking and the getters below. A `scriptURL` that serves an older copy of the script does not: it drops `serverLinking` without a warning, and for each getter it logs `[LS] Undefined function call: <name>` and never runs the callback.
@@ -145,22 +144,24 @@ Turn it on with `init`, then start recording with `newPageView()`:
 ```typescript
 import ls from "@livesession/browser";
 
+const keystrokes = false; // your own keystrokes setting: pass it on every call
+
 // same-origin requests (relative URLs included)
-ls.init("YOUR TRACKID", { protocol: "v2", keystrokes: true, serverLinking: true });
+ls.init("YOUR TRACKID", { keystrokes, serverLinking: true });
 ls.newPageView();
 ```
 
-Change it later with `setOptions`, and pass your `keystrokes` setting along: the tracking script sets `keystrokes` on every `setOptions` call, so a call without it turns keystroke capture off.
+Change it later with `setOptions`, and pass your `keystrokes` setting along: the tracking script sets `keystrokes` on every `setOptions` call, so a call without it turns keystroke capture off, and a call with another value changes it.
 
 ```typescript
 // plus other hosts you control
 ls.setOptions({
-  keystrokes: true,
+  keystrokes, // your own setting, as in init
   serverLinking: ["api.example.com", "*.example.net", /^https:\/\/partner\.example\/hooks\//],
 });
 
 // off
-ls.setOptions({ keystrokes: true, serverLinking: false });
+ls.setOptions({ keystrokes, serverLinking: false });
 ```
 
 - `true` links same-origin requests only. A list adds hosts on top of them: a bare hostname with no scheme, port or path (`api.example.com`; it matches every port), `*.example.com` (its subdomains at any depth, not `example.com` itself) or a RegExp tested against the absolute URL. Anchor a RegExp (`/^https:\/\/api\.example\.com\//`): an unanchored one also matches any URL that merely mentions the host, in a query string for instance. An entry that is none of these, such as `api.example.com:8443` or `https://api.example.com`, is skipped with a console warning. `false` or `null` turns it off.
@@ -191,9 +192,11 @@ ls.getContextHeader((value, name) => {
 });
 ```
 
-- Each callback runs once the session is recording; after an opt-out (`optOut()` in this tab or another tab of the site), right away with `null`.
+- Each callback runs once the session is recording. On a page view that LiveSession records before the v2 service has joined it, the callback also waits for that service to join.
+- A call made after an opt-out (`optOut()` in this tab or another tab of the site) answers right away with `null`. A call still waiting when the visitor opts out is never answered.
 - `getContextHeader` works without `serverLinking`. Its value is `null` where nothing is linked: when the page is not on the v2 protocol, before the v2 service has answered, after `off()`, once the session has expired, and after an opt-out.
-- Do not wait on a callback without a limit: it never comes where the tracking script does not run (`devMode`, a blocked script, a browser that had opted out before the page loaded) or does not have the call (an older script at a custom `scriptURL`), and it waits for the visitor's first interaction. Race it against a short timeout and go on without the header:
+- To link a request, send `getContextHeader`'s value as it is; do not build the header from `getSessionID` and `getPageViewID`. Off the v2 protocol, those two still answer, with ids no backend can link, while `getContextHeader` answers `null`.
+- Do not wait on a callback without a limit. It never comes where the tracking script does not run (`devMode`, a blocked script, a browser that had opted out before the page loaded), where it does not have the call (an older script at a custom `scriptURL`), where the v2 service never joins the page view, or for a call still waiting at an opt-out; elsewhere it waits for the visitor's first interaction. Race it against a short timeout and go on without the header:
 
 ```typescript
 import ls, { CONTEXT_HEADER } from "@livesession/browser";
@@ -221,11 +224,10 @@ await fetch("https://jobs.example.com/exports", {
 `init(trackID, options)` and `setOptions(options)` take `Options`: `serverLinking` is typed (see [Server linking](#server-linking)), and any other option of the tracking script passes through as it is.
 
 ```typescript
-import ls, { Options } from "@livesession/browser";
+import ls from "@livesession/browser";
+import type { Options } from "@livesession/browser";
 
 const options: Options = {
-  protocol: "v2",
-  keystrokes: true,
   rootHostname: ".example.com",
   serverLinking: ["api.example.com"],
 };
@@ -237,7 +239,8 @@ ls.init("YOUR TRACKID", options);
 `identify(data)` takes your user's identity; `company` is the same payload as the `company` call.
 
 ```typescript
-import ls, { CompanyData, IdentifyData } from "@livesession/browser";
+import ls from "@livesession/browser";
+import type { CompanyData, IdentifyData } from "@livesession/browser";
 
 const company: CompanyData = {
   company_id: "org_1", // your own company id, verbatim, max 128 bytes

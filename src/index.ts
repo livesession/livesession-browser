@@ -125,24 +125,31 @@ export default {
   init: _init,
   getSessionURL: safeCall("getSessionURL"),
   /**
-   * Calls back with the session's id when the session is recording; with `null` right away after an opt-out.
-   * A tracking script without this call never calls back: race it against a timeout.
+   * Calls back with the session's id once the session is recording (on a page view the v2 service has not joined
+   * yet, once it joins); with `null` right away after an opt-out. Off the v2 protocol the id cannot be linked: to
+   * link a request, send `getContextHeader`'s value. The callback may never run (no tracking script, a script
+   * without this call, a page view the v2 service never joins, a call still waiting at an opt-out): race it against
+   * a timeout.
    */
   getSessionID: function (callback: SessionIDCallback) {
     return safeCall("getSessionID")(callback);
   },
   /**
-   * Calls back with the page view's id when the session is recording; with `null` right away after an opt-out.
-   * A tracking script without this call never calls back: race it against a timeout.
+   * Calls back with the page view's id once the session is recording (on a page view the v2 service has not joined
+   * yet, once it joins); with `null` right away after an opt-out. Off the v2 protocol the id cannot be linked: to
+   * link a request, send `getContextHeader`'s value. The callback may never run (no tracking script, a script
+   * without this call, a page view the v2 service never joins, a call still waiting at an opt-out): race it against
+   * a timeout.
    */
   getPageViewID: function (callback: PageViewIDCallback) {
     return safeCall("getPageViewID")(callback);
   },
   /**
-   * Calls back with the `X-LiveSession-Context` header's value and name when the session is recording; works
-   * without `serverLinking`. The value is `null` when the page is not on the v2 protocol, before the v2 service has
-   * answered, after `off()`, once the session has expired, and after an opt-out. A tracking script without this call
-   * never calls back: race it against a timeout.
+   * Calls back with the `X-LiveSession-Context` header's value and name once the session is recording (on a page
+   * view the v2 service has not joined yet, once it joins); works without `serverLinking`. The value is `null` when
+   * the page is not on the v2 protocol, before the v2 service has answered, after `off()`, once the session has
+   * expired, and after an opt-out. The callback may never run (no tracking script, a script without this call, a
+   * page view the v2 service never joins, a call still waiting at an opt-out): race it against a timeout.
    */
   getContextHeader: function (callback: ContextHeaderCallback) {
     return safeCall("getContextHeader")(callback);

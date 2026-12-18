@@ -97,18 +97,20 @@ describe("company", () => {
 
 describe("serverLinking", () => {
   it("passes the option through init and setOptions as it is", () => {
-    // The README's calls: protocol "v2" in init, keystrokes in every setOptions.
+    // The README's calls: no protocol (the account chooses it), and the
+    // site's own keystrokes setting in every call.
+    const keystrokes = false;
     const partner = /^https:\/\/partner\.example\/hooks\//;
-    ls.init("TRACK_ID", { protocol: "v2", keystrokes: true, serverLinking: true }, { devMode: false, scriptURL: "" });
-    ls.setOptions({ keystrokes: true, serverLinking: ["api.example.com", "*.example.net", partner] });
-    ls.setOptions({ keystrokes: true, serverLinking: false });
-    ls.setOptions({ keystrokes: true, serverLinking: null });
+    ls.init("TRACK_ID", { keystrokes, serverLinking: true }, { devMode: false, scriptURL: "" });
+    ls.setOptions({ keystrokes, serverLinking: ["api.example.com", "*.example.net", partner] });
+    ls.setOptions({ keystrokes, serverLinking: false });
+    ls.setOptions({ keystrokes, serverLinking: null });
     const calls = queued();
     expect(calls).toEqual([
-      ["init", "TRACK_ID", { protocol: "v2", keystrokes: true, serverLinking: true }],
-      ["setOptions", { keystrokes: true, serverLinking: ["api.example.com", "*.example.net", partner] }],
-      ["setOptions", { keystrokes: true, serverLinking: false }],
-      ["setOptions", { keystrokes: true, serverLinking: null }],
+      ["init", "TRACK_ID", { keystrokes: false, serverLinking: true }],
+      ["setOptions", { keystrokes: false, serverLinking: ["api.example.com", "*.example.net", partner] }],
+      ["setOptions", { keystrokes: false, serverLinking: false }],
+      ["setOptions", { keystrokes: false, serverLinking: null }],
     ]);
     expect(calls[1][1].serverLinking[2]).toBe(partner);
   });
@@ -124,6 +126,7 @@ describe("serverLinking", () => {
     const pageOptions: PageOptions = { keystrokes: true, rootHostname: ".example.com" };
     const hosts = ["api.example.com", /^https:\/\/partner\.example\//] as const;
     const enabled = false as boolean;
+    const maybeHosts = undefined as string[] | undefined;
     const accepted: Options[] = [
       { serverLinking: true },
       { serverLinking: false },
@@ -132,14 +135,18 @@ describe("serverLinking", () => {
       { serverLinking: [] },
       { serverLinking: ["api.example.com", "*.example.net", /^https:\/\/partner\.example\//] },
       { serverLinking: hosts },
-      { protocol: "v2", keystrokes: true, rootHostname: ".example.com", serverLinking: true },
+      // undefined leaves the current value as it is (exactOptionalPropertyTypes
+      // included; the consumer check runs with it)
+      { serverLinking: undefined },
+      { serverLinking: maybeHosts },
+      { keystrokes: true, rootHostname: ".example.com", serverLinking: true },
       pageOptions,
     ];
     // @ts-expect-error: a single host still goes in a list
     const host: Options = { serverLinking: "api.example.com" };
     // @ts-expect-error: hosts are strings or RegExps
     const port: Options = { serverLinking: [443] };
-    expect(accepted).toHaveLength(9);
+    expect(accepted).toHaveLength(11);
     expect([host, port]).toHaveLength(2);
   });
 });
