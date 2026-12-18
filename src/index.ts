@@ -140,8 +140,9 @@ export default {
   },
   /**
    * Calls back with the `X-LiveSession-Context` header's value and name when the session is recording; works
-   * without `serverLinking`. The value is `null` without `protocol: "v2"`, after `off()`, once the session has
-   * expired, and after an opt-out. A tracking script without this call never calls back: race it against a timeout.
+   * without `serverLinking`. The value is `null` when the page is not on the v2 protocol, before the v2 service has
+   * answered, after `off()`, once the session has expired, and after an opt-out. A tracking script without this call
+   * never calls back: race it against a timeout.
    */
   getContextHeader: function (callback: ContextHeaderCallback) {
     return safeCall("getContextHeader")(callback);

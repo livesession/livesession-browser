@@ -48,8 +48,10 @@ export interface IdentifyData {
  *   `/^https:\/\/api\.example\.com\//`). An empty list is `true`.
  * - `false` or `null`: off.
  *
- * Needs a tracking script that supports it, run with `protocol: "v2"` (pass it
- * to `init`); elsewhere the option is ignored.
+ * Runs on the tracking script's v2 protocol: pass `protocol: "v2"` to `init`.
+ * Without a `protocol`, the script keeps the option until your account is
+ * switched to v2; a page that cannot switch (another `protocol`, its own
+ * `apiHost`) ignores it with a console warning.
  */
 export type ServerLinking = boolean | null | ReadonlyArray<string | RegExp>;
 
@@ -61,7 +63,7 @@ export type ServerLinking = boolean | null | ReadonlyArray<string | RegExp>;
 export interface Options {
   /**
    * Adds the `X-LiveSession-Context` header to the page's requests to your
-   * backend: see `ServerLinking`. Needs `protocol: "v2"`.
+   * backend: see `ServerLinking`. Runs on the v2 protocol (`protocol: "v2"`).
    */
   serverLinking?: ServerLinking;
   [option: string]: any;
@@ -80,9 +82,9 @@ export type PageViewIDCallback = (pageViewID: string | number | null) => void;
 
 /**
  * `getContextHeader`'s callback: the header's value
- * (`ses_<session>;vis_<visitor>;pv_<page view>`) and its name. The value is
- * `null` where nothing is linked: without `protocol: "v2"` (the tracking
- * script's default protocol links nothing), after `off()`, once the session
- * has expired, or once the visitor opted out.
+ * (`ses_<session>;vis_<visitor>;pv_<page view>`; the `pv_` part can be
+ * missing) and its name. The value is `null` where nothing is linked: when
+ * the page is not on the v2 protocol, before the v2 service has answered,
+ * after `off()`, once the session has expired, or once the visitor opted out.
  */
 export type ContextHeaderCallback = (value: string | null, name: ContextHeaderName) => void;
